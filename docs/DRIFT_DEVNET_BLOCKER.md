@@ -121,3 +121,17 @@ RPC=http://localhost:8899 node scripts/test_drift_deposit.js
 3. 多次 probe 均为同一 panic，且 panic 前无其他 `Program log`，因此不是账户权限/签名/代币余额问题。
 
 `scripts/probe_one.js` 用于输出该 panic 的完整日志；`SPOT_SIZE=1024 ./scripts/localnet_setup.sh` 可复现。
+
+## 8. 最终证据：全部 spot market 账户都是 776 字节
+
+用 `getProgramAccounts`（Discriminator = `64b1086b…`，base58 `HqqNdyfVbzv`）遍历 Drift 拥有的 spot market 账户：
+
+```
+dataSize=776 → 9 个账户（devnet 全部 spot market）
+dataSize=800 → 0 个
+```
+
+即：**所有** spot market 账户都是 776 字节，而部署的 Drift 程序在 776 时无法加载、在 1024 时 panic。
+这说明 devnet 上的 Drift 程序与它自己的全部 spot market 账户都不兼容（程序升级后账户未迁移），不是单个账户的问题，也不是 PerpFund 的调用方式问题。
+
+因此 devnet 上的 Drift 交易路径在当前快照下无法修复；需要 Drift 侧重新部署匹配版本，或使用本地 fork 重建匹配程序。

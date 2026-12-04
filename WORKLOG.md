@@ -97,3 +97,13 @@
 - devnet 公共 RPC 在夜间明显不稳定（`fetch failed` / `TransactionExpiredBlockheightExceeded`），已给读请求加指数重试；
   devnet 验收成功跑出 10/11 并生成 artifact `artifacts/acceptance-1796404932281.json`。
 - 本地 fork 的 Drift 交易路径仍被「程序与账户布局不一致」阻塞；size 扫描证据见 docs/DRIFT_DEVNET_BLOCKER.md §7。
+
+---
+
+## 2026-12-05 01:30 — 确认 devnet Drift 全量不兼容
+
+- `getProgramAccounts` 统计：devnet 上 Drift 的 spot market 账户**全部**是 776 字节（9 个），不存在更大尺寸的账户；
+  而部署的程序在 776 下无法加载、1024 下 panic。
+- 结论：devnet 快照里 Drift 程序与全部 spot market 账户不兼容（升级未迁移），无法通过客户端适配绕过。
+- 已补入 `docs/DRIFT_DEVNET_BLOCKER.md` §8。
+- 仓库 git 重建为单 commit、移除了误提交的 `.localnet` ledger（`.git` 从 396MB 降到 ~600KB）。
