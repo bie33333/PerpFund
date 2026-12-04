@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PerpFund — Devnet</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">P</div>
+      <div>
+        <h1>PerpFund</h1>
+        <small>链上基金托管 · devnet MVP</small>
+      </div>
+    </div>
+    <div class="wallet">
+      <span class="pill" id="netPill">devnet</span>
+      <button id="connectBtn">连接钱包</button>
+      <span class="pill" id="walletPill">未连接</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="banner">
+      ⚠️ Drift devnet 交易当前被上游阻塞（程序与 spot market 账户版本不兼容）。本页可完整演示基金申赎、份额、NAV、pause；
+      交易路径见 <a href="../docs/DRIFT_DEVNET_BLOCKER.md">docs/DRIFT_DEVNET_BLOCKER.md</a>。
+    </div>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>Fund</h2>
+        <div class="row">
+          <div class="field">
+            <label>Fund id</label>
+            <input id="fundId" value="0" inputmode="numeric" />
+          </div>
+          <div class="field" style="flex: 2">
+            <label>Fund address（可选，粘贴后优先使用）</label>
+            <input id="fundAddr" placeholder="留空则按 wallet + fund id 派生" />
+          </div>
+          <button id="loadBtn">加载</button>
+        </div>
+
+        <div class="stats" style="margin-top: 16px">
+          <div class="stat"><div class="label">NAV</div><div class="value" id="nav">—</div><div class="sub" id="navSub">USD</div></div>
+          <div class="stat"><div class="label">Share price</div><div class="value" id="price">—</div><div class="sub">USD / share</div></div>
+          <div class="stat"><div class="label">Total shares</div><div class="value" id="totalShares">—</div><div class="sub">6 decimals</div></div>
+          <div class="stat"><div class="label">My shares</div><div class="value" id="myShares">—</div><div class="sub" id="mySharesSub">wallet</div></div>
+          <div class="stat"><div class="label">My USDC</div><div class="value" id="myUsdc">—</div><div class="sub">wallet</div></div>
+          <div class="stat"><div class="label">Vault idle</div><div class="value" id="vaultIdle">—</div><div class="sub">USDC</div></div>
+        </div>
+
+        <div class="row" style="margin-top: 14px">
+          <span class="status-line"><span class="dot" id="fundDot"></span><span id="fundStatus">未加载</span></span>
+          <span class="muted" id="managerLine"></span>
+        </div>
+
+        <div class="row" style="margin-top: 8px">
+          <div class="field">
+            <label>Deposit (USDC)</label>
+            <input id="depositAmount" value="100" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label>Withdraw (shares)</label>
+            <input id="withdrawShares" value="100" inputmode="decimal" />
+          </div>
+        </div>
+        <div class="actions">
+          <button id="faucetBtn" class="secondary">领取 devnet USDC</button>
+          <button id="depositBtn">Deposit</button>
+          <button id="withdrawBtn" class="secondary">Withdraw</button>
+          <button id="refreshNavBtn" class="ghost">Refresh NAV</button>
+        </div>
+        <div class="actions" style="margin-top: 10px">
+          <button id="createFundBtn" class="secondary">创建基金</button>
+          <button id="initDriftBtn" class="secondary">初始化 Drift User</button>
+          <button id="pauseBtn" class="ghost">Pause</button>
+          <button id="resumeBtn" class="ghost">Resume</button>
+        </div>
+        <div class="row" style="margin-top: 10px">
+          <div class="field"><label>Max leverage (x)</label><input id="maxLev" value="2" /></div>
+          <div class="field"><label>Max position (USD)</label><input id="maxPos" value="5000" /></div>
+          <div class="field"><label>Max collateral (%)</label><input id="maxCol" value="50" /></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Activity</h2>
+        <div class="log" id="log"></div>
+        <h2 style="margin-top: 18px">Fund details</h2>
+        <div class="kv"><span>creator</span><b id="creator">—</b></div>
+        <div class="kv"><span>manager</span><b id="manager">—</b></div>
+        <div class="kv"><span>share mint</span><b id="shareMint">—</b></div>
+        <div class="kv"><span>quote vault</span><b id="quoteVault">—</b></div>
+        <div class="kv"><span>drift user</span><b id="driftUser">—</b></div>
+        <div class="kv"><span>drift initialized</span><b id="driftInit">—</b></div>
+        <div class="kv"><span>nav slot</span><b id="navSlot">—</b></div>
+        <div class="kv"><span>program</span><b id="programId">—</b></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="vendor/web3.iife.min.js"></script>
+  <script src="perpfund.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

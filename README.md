@@ -108,6 +108,26 @@ PASS  withdraw burns shares and returns USDC
 
 本次运行的机器可读结果（含 8 条 devnet 交易签名）：[artifacts/acceptance-1796404932281.json](artifacts/acceptance-1796404932281.json)。
 
+## 前端（devnet UI）
+
+`web/` 是一个静态单页（无构建步骤，web3.js 已 vendored）：
+
+```bash
+python3 -m http.server 8080 --bind 127.0.0.1 --directory web
+# 打开 http://127.0.0.1:8080
+```
+
+功能：连接 Phantom、加载/创建基金、领取 devnet USDC、Deposit / Withdraw、Refresh NAV、Pause / Resume、基金详情（NAV、share price、份额、vault idle、Drift user）。
+
+测试（无需浏览器）：
+
+```bash
+node scripts/test_web_client.js   # 指令编码 + 浏览器 SHA-256 fallback + 链上 FundState 解码
+node scripts/test_web_app.js      # stub DOM 下初始化 UI，捕获运行时错误
+```
+
+> 当前 UI 不提供 Open / Close position：Drift devnet 交易路径被上游阻塞，见下。
+
 ## 已知限制
 
 - **Drift devnet 不可用（外部阻塞）**：当前 devnet 部署的 Drift 程序拒绝其自身的 spot market 账户（`SpotMarketNotFound`），且 State 的 oracle guard rails 极严（`slots_before_stale_for_amm = 1`、`confidence_interval_max_size = 10`），任何真实下单都会被拒。复现见 `scripts/test_drift_deposit.js`。详见 [docs/DRIFT_DEVNET_BLOCKER.md](docs/DRIFT_DEVNET_BLOCKER.md)。

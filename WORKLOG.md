@@ -120,3 +120,17 @@
   - 因此是部署的 Drift 程序与账户布局不兼容（devnet 全部 spot market 都是 776B），不是本程序问题。
 - 新增 `scripts/sweep_spot_size.sh` / `scripts/sweep_oracle_size.sh` 作为可复现实验。
 - 证据补入 `docs/DRIFT_DEVNET_BLOCKER.md` §9。
+
+---
+
+## 2026-12-05 01:35–02:00 — Round 3：最小前端 + 离线 fork 收尾
+
+- 新增 `web/` 最小前端（静态单页，vendored web3.js，无构建）：
+  - 连接 Phantom、加载/创建基金、领取 devnet USDC、Deposit/Withdraw、Refresh NAV、Pause/Resume、基金详情；
+  - `web/perpfund.js` 为 UMD 客户端（浏览器 + Node 复用），包含指令构造、FundState 解码、PDA/ATA 工具；
+  - 自实现浏览器端同步 SHA-256 fallback（无 `crypto.subtle` 依赖），与 Node crypto 结果一致。
+- 测试：
+  - `scripts/test_web_client.js`：discriminator、参数编码、账户数量、浏览器 fallback 一致性、真实 devnet FundState 解码；
+  - `scripts/test_web_app.js`：stub DOM 下初始化 UI 通过。
+- 静态服务已验证：`python3 -m http.server 8080 --bind 127.0.0.1 --directory web`，首页/JS/CSS/vendor 均 200。
+- Drift 阻塞仍为外部问题（Round 1–3 证据链完整），目标转为 blocked 等待用户决策。
