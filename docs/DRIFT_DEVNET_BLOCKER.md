@@ -135,3 +135,24 @@ dataSize=800 → 0 个
 这说明 devnet 上的 Drift 程序与它自己的全部 spot market 账户都不兼容（程序升级后账户未迁移），不是单个账户的问题，也不是 PerpFund 的调用方式问题。
 
 因此 devnet 上的 Drift 交易路径在当前快照下无法修复；需要 Drift 侧重新部署匹配版本，或使用本地 fork 重建匹配程序。
+
+## 9. 离线 fork 与 size/oracle 扫描（Round 2）
+
+为避免公共 devnet RPC 抖动，`scripts/localnet_setup.sh` 现在可以完全离线启动 fork：
+
+- 从 programdata dump 中提取 devnet 部署的 Drift ELF，用 `--bpf-program` 加载到同一 program id；
+- 其余账户从 `.localnet/raw` 缓存加载，patched 账户放在 `.localnet/patched`；
+- 不依赖 `--clone`，启动快且可重复。
+
+在这个离线 fork 上做了两组扫描（spot market padding / oracle padding）：
+
+| 维度 | 结果 |
+|---|---|
+| spot market 长度 | 792/800 → SpotMarketNotFound；816+ → map 加载成功，但 `[oracle, spot, mint]` 布局 panic（`src/lib.rs:141:4`） |
+| oracle 长度 48/56/64/72/80/96（spot=816） | 结果不变，均 panic |
+
+结论：
+
+1. 部署的 Drift 程序期望 spot market 长度 **> 800**，而 devnet 全部 9 个 spot market 账户都是 776 字节（§8）。
+2. 即使账户长度足够，deposit handler 仍 panic，且与 oracle 账户 padding 无关 → 程序与账户的**字段布局/版本**不兼容，不是本项目调用方式问题。
+3. 离线 fork 可用：`SPOT_SIZE=816 ./scripts/localnet_setup.sh`，用于后续一旦拿到匹配的 Drift 程序即可全流程验证。

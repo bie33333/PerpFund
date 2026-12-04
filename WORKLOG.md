@@ -107,3 +107,16 @@
 - 结论：devnet 快照里 Drift 程序与全部 spot market 账户不兼容（升级未迁移），无法通过客户端适配绕过。
 - 已补入 `docs/DRIFT_DEVNET_BLOCKER.md` §8。
 - 仓库 git 重建为单 commit、移除了误提交的 `.localnet` ledger（`.git` 从 396MB 降到 ~600KB）。
+
+---
+
+## 2026-12-05 01:30–01:50 — Round 2：离线 fork + size/oracle 扫描
+
+- `localnet_setup.sh` 改为完全离线：从缓存的 programdata 提取 devnet Drift ELF，用 `--bpf-program` 加载到原 program id；
+  其余账户用 `--account-dir` 预加载，不再依赖不稳定的 `--clone`。
+- 扫描结论：
+  - spot market 长度 >800 才能通过 map 加载；但 816+ 时 `[oracle, spot, mint]` 仍 panic；
+  - oracle padding（56–96）不改变结果；
+  - 因此是部署的 Drift 程序与账户布局不兼容（devnet 全部 spot market 都是 776B），不是本程序问题。
+- 新增 `scripts/sweep_spot_size.sh` / `scripts/sweep_oracle_size.sh` 作为可复现实验。
+- 证据补入 `docs/DRIFT_DEVNET_BLOCKER.md` §9。
