@@ -1,0 +1,99 @@
+# PerpFund 工作日志
+
+> 每次工作必须留痕：时间、做了什么、怎么验证、下一步。
+> 代码仓库：`/home/luka/workspace`，程序：`programs/perp_fund`。
+
+---
+
+## 2026-12-05 00:00–00:20 — 环境勘查 & HLD v2.1
+
+**完成**
+- 核对 Drift 源码与 devnet 链上事实，产出 `HLD.md` v2.1（10 条修订摘要、已核实地址、手写 CPI 账户清单、修正后的 NAV 公式）。
+- 确认工具链：solana 4.1.2 / anchor 1.2.1 / rust 1.89 / devnet 钱包 14.18 SOL。
+- 创建 Anchor 工程（anchor 1.2.1 模板，Rust + litesvm 测试），program id `EGtFcbHSZSG22ESqdjG9n9oRba9DnB43KGoriRB3iJvT`。
+- 确认离线构建可行：`CARGO_NET_OFFLINE=true anchor build`（缓存有 anchor-lang 1.2.2 等 648 个 crate）。
+
+**关键发现（待验证）**
+- devnet Drift State 的 `oracle_guard_rails` 解出 `slots_before_stale_for_amm = 1`、`for_margin = 10`，而 SOL-PERP oracle 的 `posted_slot` 比当前 slot 落后约 9.3M。
+- 如果该配置属实，**任何依赖外部 oracle 的下单都会被判 stale**，除非同一 tx 内带 oracle 更新（Pyth Lazer 签名消息，需要 API token）。
+- 结论：先用一个最小 on-chain 测试确认 `place_perp_order` 的真实错误；如果确实 OracleStale，需要备用方案（Pyth Lazer 更新 / 换 market / 本地 fork），这会改变 demo 叙事。
+
+**下一步**
+1. 解析 User/SpotMarket 布局偏移（已完成，见 HLD §7）。
+2. 搭最小 Anchor 程序，跑通 `initialize_user_stats` → `initialize_user` → `deposit` → `place_perp_order`。
+3. 记录 CPI 账户清单与真实错误码。
+
+---
+
+## 2026-12-05 00:20–00:30 — MVP 程序骨架 + devnet 部署
+
+**完成**
+- 新 Anchor 工程 `programs/perp_fund`（Anchor 1.2.2 / Solana 3.x），实现 10 条指令：
+  `initialize_fund` / `initialize_drift_user` / `deposit` / `withdraw` / `refresh_nav` /
+  `deposit_collateral` / `withdraw_collateral` / `open_position` / `close_position` / `pause_fund`。
+- 手写 Drift CPI：
+  - `initialize_user_stats` + `initialize_user`（authority = Fund Authority PDA，payer = manager）
+  - `deposit` / `withdraw`（含 `drift_signer`）
+  - `place_perp_order`（market order；remaining accounts 顺序 = oracles → spot markets → perp markets）
+- 自研 SPL Token helper（不依赖 anchor-spl）：创建 vault/mint、transfer/mint_to/burn。
+- Drift 账户按字节偏移解析（User 4376 / SpotMarket 776 / PerpMarket 1216 / PythLazerOracle 48），
+  offset 与 Drift 自身 `SpotMarketMap`(684) / `PerpMarketMap`(1160) 交叉验证一致。
+- NAV：`idle + USDC@Drift + unrealized pnl`，明确不加 settled/funding 计数器。
+- 程序已部署 devnet：`EGtFcbHSZSG22ESqdjG9n9oRba9DnB43KGoriRB3iJvT`（anchor deploy --no-idl，IDL 上传被 npm 网络阻断）。
+
+**踩坑记录**
+- `anchor deploy` 默认上传 IDL 会走 npm 网络，报 `ECONNRESET`；用 `--no-idl`。
+- devnet token program 的 `InitializeAccount3` 实际要求 **2 个账户（account + mint）**，只传 account 会报 `NotEnoughAccountKeys`；JS 直接调用复现后确认。
+- 该 devnet 的 `initialize_mint2` 传 1 个 account 正常。
+- devnet 钱包 `7dGf4...`，SOL 13.3。
+
+**进行中**
+- 重部署后跑 `scripts/e2e.js`（initialize_fund → initialize_drift_user → deposit → deposit_collateral → open/close → withdraw），验证真实 CPI 与 oracle 可用性。
+
+---
+
+## 2026-12-05 00:20–01:15 — MVP 实现、devnet 验收、Drift 阻塞定位
+
+**完成**
+- 实现 10 条指令（见 README），手写 Drift CPI（initialize_user_stats / initialize_user / deposit / withdraw / place_perp_order），
+  自研 SPL token helper（devnet 的 `InitializeAccount3` 需要 `[account, mint]` 两个账户，已适配）。
+- 单元测试通过：`cargo test -p perp_fund`（oracle 精度换算、USDC/PnL/NAV、风控边界）。
+- devnet 部署成功（网络重试 + `anchor deploy --no-idl`，IDL 上传因 npm 网络失败）。
+- 验收脚本 `scripts/acceptance.js`：devnet 与本地 fork 均 **10/11 通过**。
+  - 通过：基金创建、Drift User 初始化（authority == Fund Authority PDA，链上校验）、申购/赎回、NAV、pause、超杠杆、非经理、经理不能转 vault。
+  - 未通过：`deposit_collateral`（Drift CPI）——外部阻塞。
+
+**Drift devnet 阻塞（重要）**
+- 直接调用 Drift `deposit`（不经过本程序、任意 remaining-account 顺序）均返回 `SpotMarketNotFound`，说明问题在 Drift 程序/账户，不在本程序。
+- 账户本身有效：owner/长度 776/discriminator/ index 0 / oracle / mint / vault 全部正确。
+- 本地 fork 把 spot market padding 到 2048 后：`SpotMarketNotFound` 消失，但 Drift 在 `deposit` 内部 panic（`SBF program Panicked in src/lib.rs:141:4`），说明部署的 Drift 程序与其账户布局不一致（不只是长度）。
+- State guard rails：`slots_before_stale_for_amm=1`、`slots_before_stale_for_margin=10`、`confidence_interval_max_size=10`，且 SOL oracle 已 9M slot 未更新 → 即使 spot market 可用也无法真实下单。
+- 复现脚本：`scripts/test_drift_deposit.js`、`scripts/probe_deposit2.js`；详细记录：`docs/DRIFT_DEVNET_BLOCKER.md`。
+
+**额外产物**
+- `scripts/localnet_setup.sh`：本地 fork（克隆 Drift devnet program/accounts，patch guard rails/oracle，可选 padding）——为后续绕过 devnet 阻塞留的入口。
+- `README.md`：MVP 状态、接口、验收结果与限制。
+
+**下一步（待用户确认）**
+1. 若坚持「devnet 真实 Drift 交易」：需要 Drift 修复 devnet 部署，或拿到与账户匹配的 Drift 版本 + 部署权限（不可行）。
+2. 若接受本地 fork：在 fork 中重建匹配账户布局的 Drift 程序（新 program id）跑通交易，用于视频；README 如实说明。
+3. 备选：换一个 devnet 可用的 perp 协议（Phoenix 等），但会偏离 HLD。
+
+---
+
+## 2026-12-05 01:15–01:30 — Round 1 收尾：Drift 阻塞的 size 扫描
+
+- 用本地 fork 对 spot market 长度做扫描：776/784 → `SpotMarketNotFound`；1024/2048 → map 通过但 Drift handler panic（`src/lib.rs:141:4`）。
+  说明部署的 Drift 程序期望的账户长度 >784 且字段布局与 devnet 账户不一致，padding 无法修复。
+- 结论：devnet 的 Drift 程序与账户处于不兼容状态，无法在不升级/替换 Drift 的情况下产生真实 devnet 交易。
+- 已把完整证据补进 `docs/DRIFT_DEVNET_BLOCKER.md` §7，脚本 `scripts/probe_one.js` 可复现。
+- MVP 交付状态不变：devnet 验收 10/11（唯一失败项是外部 Drift 阻塞）。
+
+---
+
+## 2026-12-05 01:20–01:25 — 验收 artifact + 网络重试
+
+- `scripts/acceptance.js` 现在会输出 `artifacts/acceptance-<ts>.json`：结果列表 + 本次全部 devnet 交易签名，便于提交材料引用。
+- devnet 公共 RPC 在夜间明显不稳定（`fetch failed` / `TransactionExpiredBlockheightExceeded`），已给读请求加指数重试；
+  devnet 验收成功跑出 10/11 并生成 artifact `artifacts/acceptance-1796404932281.json`。
+- 本地 fork 的 Drift 交易路径仍被「程序与账户布局不一致」阻塞；size 扫描证据见 docs/DRIFT_DEVNET_BLOCKER.md §7。

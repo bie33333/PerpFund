@@ -1,0 +1,12 @@
+{
+  "name": "perp-fund-scripts",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "e2e": "node scripts/e2e.js",
+    "demo": "node scripts/demo.js"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.98.0"
+  }
+}

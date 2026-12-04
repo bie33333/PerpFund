@@ -1,0 +1,76 @@
+{
+  "runAt": "2026-12-04T17:22:12.281Z",
+  "rpc": "https://api.devnet.solana.com",
+  "programId": "EGtFcbHSZSG22ESqdjG9n9oRba9DnB43KGoriRB3iJvT",
+  "wallet": "7dGf4eyHYyHyqGTKqC4aKJ2LNKZqLFY8FzTwxb9phmZM",
+  "fund": "3Lyo7zZQXU5A43xzygnkTHWWbcg1wFstjeZ6ueACmyX7",
+  "fundAuthority": "77TJCWC6vAU6XK71zbDLsGUi5G9jNYpGZx6Hcu1nSMGW",
+  "driftUser": "CsL7ZwHxsnGw1so3FgeB6imS9Bj2FSTtheSKWtL7xJtb",
+  "results": [
+    {
+      "name": "initialize_fund",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "drift user authority == Fund Authority PDA",
+      "ok": true,
+      "detail": "77TJCWC6vAU6XK71zbDLsGUi5G9jNYpGZx6Hcu1nSMGW"
+    },
+    {
+      "name": "deposit mints shares",
+      "ok": true,
+      "detail": "1000 shares"
+    },
+    {
+      "name": "NAV after deposit",
+      "ok": true,
+      "detail": "1000 USD"
+    },
+    {
+      "name": "refresh_nav",
+      "ok": true,
+      "detail": "idle-only NAV = 1,000"
+    },
+    {
+      "name": "pause blocks open_position",
+      "ok": true,
+      "detail": "FundPaused"
+    },
+    {
+      "name": "max leverage blocks 3x open (cap 2x, NAV 1,000)",
+      "ok": true,
+      "detail": "MaxLeverageExceeded"
+    },
+    {
+      "name": "non-manager cannot open position",
+      "ok": true,
+      "detail": "Unauthorized"
+    },
+    {
+      "name": "manager cannot transfer vault USDC",
+      "ok": true,
+      "detail": "rejected"
+    },
+    {
+      "name": "deposit_collateral (Drift CPI)",
+      "ok": false,
+      "detail": "BLOCKED: deployed Drift program rejects its own spot market account"
+    },
+    {
+      "name": "withdraw burns shares and returns USDC",
+      "ok": true,
+      "detail": "NAV → 0"
+    }
+  ],
+  "txs": {
+    "initialize_fund": "3BZYoNXD6h4BEXNUhp9tkSSoWin8BuaVjVfjRMDXrUhUdi3jagXAMQ2jQVqQTaJK4QmNzwJUEa2eeZmqmjSgNZHQ",
+    "initialize_drift_user (initialize_user_stats + initialize_user via invoke_signed)": "3HayFm2EDnhN6R2vuonYP46T7cu386VzVt4As5wsj5fKV5Tp4bUvFjHih5oi3q14QoYUgXnpbkj3rPncuTpJLydW",
+    "deposit 1,000 USDC": "47cWV9xSTk32wyXwqHi8u5ixETxaAhkEG2fyPAyjuUSg6oEG9xCHcRVYcmyExwRoGnh3yyidM2dk88PKDhdQ5tB",
+    "refresh_nav": "2We4Fx8SLVBXnk3pr4MAJgNgZz8Gi6MDmVoYPZvoo8MhdkBcDxT5wLfPWDuuYXBPmZg9TwKrguQRDc8X1GXPGkSU",
+    "pause_fund": "45NxAVMPJTxZ5tU27fB5nySDR5TAFcnv4Ln7QmsriGiDtSVrv3q7L9iBZKSVx7URdxJHtRZ1TWgu9kCXqBjkH3DH",
+    "resume_fund": "48hhe7Thrm5bgQt6ehQUqMYamWWY3Y76tsHKbKarV36qnPxNADmSEMrqtiVsqcjT1gTuFwnNnrUfyWPZe2bfu5us",
+    "fund stranger wallet": "4A6UE4ziZ857rJTX1sp8DETyvM9gPAvmXMCxXsQLEj7oijkTHLxG8bV35jk9TAJbP8dbQjs2jhk2duHi9HDSrucH",
+    "withdraw all shares": "4XXFS6SRfBmVtjNyzc8dn7sH6LkYynKqs3p9gjGD9rpU8NTTeY21E3mEmbtgLKFSSuTYEf4ch5wPBnfwqpMi8tqS"
+  }
+}
