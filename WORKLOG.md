@@ -1,7 +1,7 @@
 # PerpFund 工作日志
 
 > 每次工作必须留痕：时间、做了什么、怎么验证、下一步。
-> 代码仓库：`/home/luka/workspace`，程序：`programs/perp_fund`。
+> 代码仓库：`/home/luka/PerpFund`，程序：`programs/perp_fund`。
 
 ---
 
@@ -134,3 +134,17 @@
   - `scripts/test_web_app.js`：stub DOM 下初始化 UI 通过。
 - 静态服务已验证：`python3 -m http.server 8080 --bind 127.0.0.1 --directory web`，首页/JS/CSS/vendor 均 200。
 - Drift 阻塞仍为外部问题（Round 1–3 证据链完整），目标转为 blocked 等待用户决策。
+
+---
+
+## 2026-12-06 05:05 — 工作区迁移：workspace → PerpFund
+
+- 目录已重命名：`/home/luka/workspace` → `/home/luka/PerpFund`。旧会话因 cwd 失效中断，本会话已在 `/home/luka/PerpFund` 接管上下文。
+- 文档中的旧绝对路径已更新（本文件顶部）。
+- 迁移后完整性验证（全部在新路径执行）：
+  - `cargo test -p perp_fund`：3/3 通过（增量编译 2.3s）；
+  - `node scripts/test_web_client.js`：指令编码 / PDA / 浏览器 SHA-256 一致性全部 PASS（链上 decode 因公共 RPC 不可达而 skip）；
+  - `node scripts/test_web_app.js`：stub DOM 下 UI 初始化 PASS；
+  - `git status` 干净，4 个提交完整；`artifacts/`、`.localnet/`（32M）、`target/`（2.8G）均在。
+- 前端静态服务已在新路径重启并验证：http://127.0.0.1:8080（HTTP 200）。
+- 业务状态未变：devnet 验收 10/11，唯一失败项仍是 Drift devnet 程序/账户不兼容（外部阻塞）；等待用户决定下一步（接受 fund-core MVP / 本地 fork 录屏 / 换协议 / 联系 Drift）。
