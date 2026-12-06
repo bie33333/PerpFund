@@ -148,3 +148,21 @@
   - `git status` 干净，4 个提交完整；`artifacts/`、`.localnet/`（32M）、`target/`（2.8G）均在。
 - 前端静态服务已在新路径重启并验证：http://127.0.0.1:8080（HTTP 200）。
 - 业务状态未变：devnet 验收 10/11，唯一失败项仍是 Drift devnet 程序/账户不兼容（外部阻塞）；等待用户决定下一步（接受 fund-core MVP / 本地 fork 录屏 / 换协议 / 联系 Drift）。
+
+---
+
+## 2026-12-06 17:57 — 现状复核（距提交截止约 2 天 11 小时）
+
+**复核证据（全部现场重跑）**
+- `cargo test -p perp_fund` 3/3；`test_web_client.js` 10 项 PASS；`test_web_app.js` PASS。
+- devnet 程序在线：`EGtF…iJvT`，ProgramData 330,296 B，authority `7dGf…`；钱包 12.21 SOL。
+- 阻塞复测：17:58 直接用钱包调用 Drift `deposit`（4 种 remaining-account 顺序）仍返回
+  `SpotMarketNotFound`（`programs/drift/src/instructions/user.rs:694`）→ 外部阻塞结论不变。
+- 验收 artifact `artifacts/acceptance-1796404932281.json` 仍为 10/11（唯一失败项 `deposit_collateral`）。
+- 前端静态服务 `http://127.0.0.1:8080` 可用（HTTP 200）。
+
+**提交缺口（风险）**
+- 截止：2026-12-09 05:00（HK）。提交要求至少一个链接（GitHub / live demo / video）。
+- 当前**无 git remote**（没有 GitHub 链接）、**无 demo 视频**、前端只在本机 8080、无提交文案。
+- 建议按此前选项 1 收尾：建 GitHub 仓库（若你提供账号/凭据）→ 托管静态前端 → 90 秒 demo → 提交文案；
+  否则时间不足以再走 fork 重建 Drift 的路线。
